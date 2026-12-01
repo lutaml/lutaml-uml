@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "nokogiri"
+require "moxml"
 
 # Helper module for comparing SVG files in diagram accuracy tests
 #
@@ -9,6 +9,10 @@ require "nokogiri"
 # - Compare SVG structure and element counts
 # - Extract and compare coordinates with tolerance
 # - Calculate visual similarity metrics
+#
+# Uses moxml (leptris adapter) — the nokogiri version died with the
+# moxml migration wave, which removed nokogiri from every sibling
+# bundle this suite resolves against.
 #
 # Usage:
 #   RSpec.describe "SVG Accuracy" do
@@ -22,13 +26,18 @@ require "nokogiri"
 #     end
 #   end
 module SvgComparisonHelper
-  # Acceptable differences that should be ignored during comparison
-  EA_METADATA_XPATHS = [
-    "//comment()",                    # XML comments
-    "//*[@id]",                       # Element IDs (EA generates these)
-    "//*[contains(@class, 'ea-')]", # EA-specific classes
-    "//metadata",                     # Metadata elements
-    "//defs/style",                   # Style definitions (may vary)
+  SVG_CONTEXT = Moxml.new(:leptris)
+
+  # Rules for dropping EA-specific metadata during normalization:
+  # elements carrying ids (EA generates these), elements with an
+  # ea- prefixed class, metadata elements, style definitions inside
+  # defs (may vary), and generator meta tags.
+  EA_METADATA_PREDICATES = [
+    ->(node) { !node.attribute("id").nil? },
+    ->(node) { (node.attribute("class")&.value || "").include?("ea-") },
+    ->(node) { node.name == "metadata" },
+    ->(node) { node.name == "style" && node.parent&.name == "defs" },
+    ->(node) { node.name == "meta" && node.attribute("name")&.value == "generator" },
   ].freeze
 
   # Normalize SVG for comparison by removing EA-specific metadata
@@ -36,44 +45,44 @@ module SvgComparisonHelper
   #
   # @param svg_string [String] Raw SVG content
   # @return [String] Normalized SVG string
-  def normalize_svg(svg_string) # rubocop:disable Metrics/AbcSize,Metrics/CyclomaticComplexity,Metrics/PerceivedComplexity
+  def normalize_svg(svg_string)
     return "" if svg_string.nil? || svg_string.empty?
 
-    doc = Nokogiri::XML(svg_string)
-    doc.remove_namespaces!
+    doc = parse_svg(svg_string)
 
     # Remove EA-specific metadata that varies between exports
-    EA_METADATA_XPATHS.each do |xpath|
-      doc.xpath(xpath).remove
+    doc.xpath("//*").each do |node|
+      node.remove if EA_METADATA_PREDICATES.any? { |predicate| predicate.call(node) }
     end
 
-    # Remove generator meta tags
-    doc.xpath('//meta[@name="generator"]').remove
-
     # Normalize whitespace in text elements
-    doc.xpath("//text").each do |text_node|
+    doc.xpath('//*[local-name()="text"]').each do |text_node|
       text_node.content = text_node.content.strip if text_node.content
     end
 
     # Standardize number formatting (remove trailing zeros)
-    doc.xpath("//@*[string-length() > 0]").each do |attr|
-      if /^-?\d+\.\d+$/.match?(attr.value)
-        normalized = attr.value.to_f.round(2).to_s
-        attr.value = normalized
+    doc.xpath("//*").each do |element|
+      element.attributes.each do |attribute|
+        next unless /^\d+(\.\d+)?$/.match?(attribute.value.to_s)
+
+        attribute.value = attribute.value.to_f.round(2).to_s
       end
     end
 
-    # Return formatted XML without declaration
-    doc.to_xml(
-      indent: 2,
-      save_with: Nokogiri::XML::Node::SaveOptions::NO_DECLARATION |
-                 Nokogiri::XML::Node::SaveOptions::FORMAT,
-    )
+    doc.to_xml
+  end
+
+  # Parse an SVG string through the moxml leptris adapter.
+  #
+  # @param svg_string [String] SVG content
+  # @return [Moxml::Document] parsed document
+  def parse_svg(svg_string)
+    SVG_CONTEXT.parse(svg_string)
   end
 
   # Count elements by type in an SVG document
   #
-  # @param svg_doc [Nokogiri::XML::Document] Parsed SVG document
+  # @param svg_doc [Moxml::Document] Parsed SVG document
   # @return [Hash] Element counts keyed by element name
   def count_elements(svg_doc)
     counts = Hash.new(0)
@@ -91,8 +100,8 @@ module SvgComparisonHelper
   # @param reference_svg [String] Reference SVG content
   # @return [Hash] Comparison result with :matching and :differences keys
   def compare_svg_structure(generated_svg, reference_svg)
-    gen_doc = Nokogiri::XML(normalize_svg(generated_svg))
-    ref_doc = Nokogiri::XML(normalize_svg(reference_svg))
+    gen_doc = parse_svg(normalize_svg(generated_svg))
+    ref_doc = parse_svg(normalize_svg(reference_svg))
 
     gen_elements = count_elements(gen_doc)
     ref_elements = count_elements(ref_doc)
@@ -138,13 +147,14 @@ module SvgComparisonHelper
   #
   # @param svg_string [String] SVG content
   # @return [Hash] Coordinates grouped by element type
-  def extract_coordinates(svg_string) # rubocop:disable Metrics/AbcSize,Metrics/CyclomaticComplexity,Metrics/PerceivedComplexity
-    doc = Nokogiri::XML(svg_string)
-    doc.remove_namespaces!
+  def extract_coordinates(svg_string)
+    doc = parse_svg(svg_string)
     coordinates = Hash.new { |h, k| h[k] = [] }
 
     # Extract from elements with x/y attributes
-    doc.xpath("//*[@x and @y]").each do |elem|
+    doc.xpath("//*").each do |elem|
+      next unless elem.attribute("x") && elem.attribute("y")
+
       coordinates[elem.name] << {
         x: elem["x"].to_f,
         y: elem["y"].to_f,
@@ -154,7 +164,7 @@ module SvgComparisonHelper
     end
 
     # Extract from rect elements
-    doc.xpath("//rect").each do |elem|
+    doc.xpath('//*[local-name()="rect"]').each do |elem|
       coordinates["rect"] << {
         x: elem["x"].to_f,
         y: elem["y"].to_f,
@@ -164,7 +174,7 @@ module SvgComparisonHelper
     end
 
     # Extract from circle elements
-    doc.xpath("//circle").each do |elem|
+    doc.xpath('//*[local-name()="circle"]').each do |elem|
       coordinates["circle"] << {
         cx: elem["cx"].to_f,
         cy: elem["cy"].to_f,
@@ -173,7 +183,7 @@ module SvgComparisonHelper
     end
 
     # Extract from line elements
-    doc.xpath("//line").each do |elem|
+    doc.xpath('//*[local-name()="line"]').each do |elem|
       coordinates["line"] << {
         x1: elem["x1"].to_f,
         y1: elem["y1"].to_f,
@@ -183,7 +193,7 @@ module SvgComparisonHelper
     end
 
     # Extract from path elements (just check existence, parsing is complex)
-    doc.xpath("//path").each do |elem|
+    doc.xpath('//*[local-name()="path"]').each do |elem|
       coordinates["path"] << {
         d: elem["d"],
         length: elem["d"]&.length || 0,
@@ -199,7 +209,7 @@ module SvgComparisonHelper
   # @param ref_coords [Hash] Reference coordinates
   # @param tolerance [Float] Maximum acceptable difference in pixels
   # @return [Array<String>] List of coordinate differences
-  def compare_coordinates(gen_coords, ref_coords, tolerance: 5.0) # rubocop:disable Metrics/AbcSize,Metrics/CyclomaticComplexity,Metrics/PerceivedComplexity
+  def compare_coordinates(gen_coords, ref_coords, tolerance: 5.0)
     differences = []
 
     # Check each element type
@@ -242,7 +252,7 @@ module SvgComparisonHelper
   # @param generated_svg [String] Generated SVG content
   # @param reference_svg [String] Reference SVG content
   # @return [Float] Similarity score (0.0 to 1.0)
-  def calculate_similarity_score(generated_svg, reference_svg) # rubocop:disable Metrics/AbcSize
+  def calculate_similarity_score(generated_svg, reference_svg)
     structure_result = compare_svg_structure(generated_svg, reference_svg)
 
     # If structure doesn't match, score is based on element overlap
@@ -278,7 +288,7 @@ module SvgComparisonHelper
   # @param reference_svg [String] Reference SVG content
   # @param output_path [String] Path to save diff image
   # @return [Hash] Result with :success and :similarity keys
-  def visual_similarity(generated_svg, reference_svg, output_path: nil) # rubocop:disable Metrics/AbcSize,Metrics/CyclomaticComplexity,Metrics/PerceivedComplexity
+  def visual_similarity(generated_svg, reference_svg, output_path: nil)
     unless visual_comparison_available?
       return {
         success: false,
