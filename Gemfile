@@ -2,7 +2,11 @@
 
 source "https://rubygems.org"
 
-gemspec
+# Root-level glob: bundler's path-source default ({,*,*/*}.gemspec) also
+# matches nested gemspecs, and its deepest-first index lets a git
+# worktree checkout override the root gem's spec — loading stale code
+# from inside the repo (the ea gem hit exactly this).
+gemspec glob: "*.gemspec"
 
 # Sibling-repo path dependencies — used during local development when
 # the sibling checkout exists (monorepo-style workflow). In CI and for
