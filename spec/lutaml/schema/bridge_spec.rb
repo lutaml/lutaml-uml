@@ -97,8 +97,11 @@ RSpec.describe Lutaml::Schema::Bridge do
       # emitter currently collapses finite bounds to 0..unbounded (the JSON
       # Schema output below carries the true 1..3), an upstream limitation.
       expect(xsd).to match(/name="owners" minOccurs="\d+" maxOccurs=/)
-      # single-valued stays a plain scalar element
-      expect(xsd).to match(/<(?:xs:)?element name="name" type="xs:string"\/>/)
+      # single-valued stays a plain scalar element (self-closing or
+      # explicit close — the emitter form varies across lutaml-model
+      # releases; both are the same XSD)
+      expect(xsd)
+        .to match(/<(?:xs:)?element name="name" type="xs:string"(?:\/>|><\/xs:element>)/)
     end
 
     it "realizes multi-valued attributes as JSON arrays", :aggregate_failures do
