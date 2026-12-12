@@ -8,6 +8,7 @@ This gem provides:
 
 * `Lutaml::Uml` — UML domain model classes (Class, Association, Package, DataType, Enum, etc.)
 * `Lutaml::UmlRepository` — Repository pattern for querying and presenting UML documents
+* `Lutaml::Uml::Cli` — The `lutaml uml` subcommands over LUR (LutaML UML Repository) packages
 * `Lutaml::Converter` — Format converters (XMI to UML, DSL to UML)
 * `Lutaml::Ea` — Enterprise Architect diagram SVG rendering
 * SPA static site generator with Vue.js frontend
@@ -24,9 +25,48 @@ gem "lutaml-uml"
 [source,ruby]
 require "lutaml/uml"
 
+== Command line
+
+The `lutaml uml` subcommands ship with this gem. The `lutaml` executable
+belongs to the `lutaml` gem; this gem registers its subcommands with it
+through its registration seam, so `lutaml uml` is available with a
+`lutaml` release that ships the CLI root and this gem in the bundle.
+
+[source,console]
+----
+$ lutaml uml --help
+$ lutaml uml info model.lur                             # Package metadata
+$ lutaml uml validate model.lur --strict                # Consistency checks
+$ lutaml uml ls model.lur --type classes                # List elements
+$ lutaml uml inspect model.lur class:ModelRoot::Core::Building
+$ lutaml uml tree model.lur                             # Package hierarchy
+$ lutaml uml stats model.lur --detailed                 # Statistics
+$ lutaml uml search model.lur "building"                # Full-text search
+$ lutaml uml find model.lur --stereotype entity         # Find by criteria
+$ lutaml uml export model.lur --format markdown -o docs/
+$ lutaml uml build-spa model.lur -o browser.html        # Single-file browser
+$ lutaml uml diagram list model.lur
+$ lutaml uml repl model.lur                             # Interactive shell
+----
+
+Every command reads a LUR package. XMI and QEA sources are parsed by the
+companion `ea` gem (the `ea` executable). Results go to stdout, progress
+indicators and errors go to stderr, and a failing command exits
+non-zero.
+
+`lutaml xmi` is the deprecated spelling of `lutaml uml` and will be
+removed in a future version.
+
+Only the `lutaml` gem installs an executable named `lutaml`. This gem
+ships three standalone executables: `lutaml-wsd2uml` (PlantUML to LutaML
+notation) and `lutaml-yaml2uml` (datamodel YAML to LutaML notation), which
+are self-contained scripts, and `lutaml-sysml`, which needs the `reeper`
+gem.
+
 == Architecture
 
 * `lib/lutaml/uml/` — UML domain models
+* `lib/lutaml/uml/cli/` — The `lutaml uml` subcommands
 * `lib/lutaml/uml_repository/` — Repository, queries, presenters, exporters, SPA
 * `lib/lutaml/converter/` — XMI→UML and DSL→UML converters
 * `lib/lutaml/ea/` — EA diagram SVG rendering
