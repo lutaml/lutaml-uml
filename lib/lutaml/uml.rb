@@ -90,7 +90,34 @@ module Lutaml
       autoload :DocumentStructureValidator,
                "lutaml/uml/validation/document_structure_validator"
     end
+
+    autoload :Cli, "lutaml/uml/cli"
+    autoload :XmiCli, "lutaml/uml/xmi_cli"
+
+    # Load the uml subcommands, which register themselves with the lutaml
+    # CLI root (lutaml/lutaml#1573).
+    #
+    # The root requires `lutaml/uml/cli` directly, and that file loads this
+    # one first. The class reference is then skipped, because the class is
+    # only defined once that file has finished loading — and it registers
+    # itself there.
+    #
+    # @return [Class, nil] Lutaml::Uml::Cli once it is loaded
+    def self.load_cli
+      Cli if autoload?(:Cli)
+    end
   end
 
   autoload :Schema, "lutaml/schema"
+end
+
+# Family seam (lutaml/lutaml#1573): contribute the uml subcommands to the
+# lutaml CLI root when the installed lutaml gem has one.
+begin
+  require "lutaml/cli"
+rescue LoadError
+  # The installed lutaml gem has no CLI root: the uml subcommands are not
+  # registered anywhere, and the library loads exactly as before.
+else
+  Lutaml::Uml.load_cli
 end
