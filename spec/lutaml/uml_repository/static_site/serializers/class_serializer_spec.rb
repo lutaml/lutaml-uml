@@ -77,6 +77,37 @@ RSpec.describe Lutaml::UmlRepository::StaticSite::Serializers::ClassSerializer d
       expect(spa_class.attributes.first).to start_with("attr_")
     end
 
+    it "carries every literal of an enumeration" do
+      status = Lutaml::Uml::Enum.new
+      status.name = "Status"
+      status.xmi_id = "enum_status"
+      active = Lutaml::Uml::Value.new
+      active.name = "active"
+      inactive = Lutaml::Uml::Value.new
+      inactive.name = "inactive"
+      inactive.definition = "Retired"
+      status.values = [active, inactive]
+      pkg = Lutaml::Uml::Package.new
+      pkg.name = "Types"
+      pkg.xmi_id = "pkg_types"
+      pkg.enums << status
+      doc = Lutaml::Uml::Document.new
+      doc.name = "Enums"
+      doc.packages << pkg
+
+      repo = Lutaml::UmlRepository::Repository.new(document: doc)
+      generalization_map = Hash.new { |h, k| h[k] = [] }
+      resolver = Lutaml::UmlRepository::StaticSite::Serializers::InheritanceResolver.new(
+        repo, id_generator, options, generalization_map
+      )
+
+      serializer = described_class.new(repo, id_generator, options, resolver)
+      spa_enum = serializer.build_map.values.first
+
+      expect(spa_enum.literals.map(&:name)).to eq(%w[active inactive])
+      expect(spa_enum.literals.last.definition).to eq("Retired")
+    end
+
     it "returns nil package for class without package namespace" do
       doc = Lutaml::Uml::Document.new
       doc.name = "NoPkg"

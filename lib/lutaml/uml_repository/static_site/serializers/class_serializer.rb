@@ -73,9 +73,9 @@ inheritance_resolver)
           end
 
           def serialize_literals(klass)
-            return [] unless klass.is_a?(Lutaml::Uml::Enum) && klass.owned_literal
+            return [] unless klass.is_a?(Lutaml::Uml::Enum) && klass.values
 
-            klass.owned_literal.map do |literal|
+            klass.values.map do |literal|
               Models::SpaLiteral.new(
                 name: literal.name,
                 definition: format_definition(literal.definition, @options),
