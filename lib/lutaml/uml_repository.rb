@@ -62,7 +62,7 @@ module Lutaml
       autoload :AssociationPresenter,
                "lutaml/uml_repository/presenters/association_presenter"
       autoload :EnumPresenter, "lutaml/uml_repository/presenters/enum_presenter"
-      autoload :DatatypePresenter,
+      autoload :DataTypePresenter,
                "lutaml/uml_repository/presenters/datatype_presenter"
     end
 

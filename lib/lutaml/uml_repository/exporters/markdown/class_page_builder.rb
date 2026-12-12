@@ -153,12 +153,13 @@ module Lutaml
           end
 
           def build_enum_literals_section(klass)
-            unless klass.is_a?(Lutaml::Uml::Enum) && klass.owned_literal&.any?
+            unless klass.is_a?(Lutaml::Uml::Enum) && klass.values&.any?
               return ""
             end
 
             content = "## Literals\n\n"
-            klass.owned_literal.each do |literal|
+            literals = klass.values
+            literals.each do |literal|
               content += "- `#{literal.name}`"
               content += ": #{literal.definition}" if literal.definition
               content += "\n"
