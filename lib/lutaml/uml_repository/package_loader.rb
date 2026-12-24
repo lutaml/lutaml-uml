@@ -130,7 +130,7 @@ module Lutaml
           end
         end
 
-        # Create PackageMetadata using lutaml-model constructor
+        # Create PackageMetadata using lutaml constructor
         PackageMetadata.new(**metadata_attrs)
       rescue Psych::SyntaxError => e
         raise "Invalid metadata format: #{e.message}"

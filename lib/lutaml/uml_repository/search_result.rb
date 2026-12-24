@@ -9,7 +9,7 @@ module Lutaml
     # Wraps a UML element (Class, Attribute, Association, etc.) with metadata
     # about how it matched the search query.
     #
-    # Uses lutaml-model for automatic JSON/YAML serialization.
+    # Uses lutaml for automatic JSON/YAML serialization.
     #
     # @example Creating a search result
     #   result = SearchResult.new(
@@ -54,7 +54,7 @@ module Lutaml
         # Store element before calling super (not for serialization)
         @element = element
 
-        # Initialize lutaml-model with serializable attributes only
+        # Initialize lutaml with serializable attributes only
         super(
           element_type: element_type.to_s,
           qualified_name: qualified_name,

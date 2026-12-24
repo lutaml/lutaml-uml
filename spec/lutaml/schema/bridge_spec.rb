@@ -93,12 +93,12 @@ RSpec.describe Lutaml::Schema::Bridge do
     it "realizes multi-valued attributes as XSD repeats", :aggregate_failures do
       xsd = bridge.to_xsd("House")
       expect(xsd).to include('name="rooms" minOccurs="0" maxOccurs="unbounded"')
-      # The repeat itself is what the bridge guarantees; lutaml-model's XSD
+      # The repeat itself is what the bridge guarantees; lutaml's XSD
       # emitter currently collapses finite bounds to 0..unbounded (the JSON
       # Schema output below carries the true 1..3), an upstream limitation.
       expect(xsd).to match(/name="owners" minOccurs="\d+" maxOccurs=/)
       # single-valued stays a plain scalar element (self-closing or
-      # explicit close — the emitter form varies across lutaml-model
+      # explicit close — the emitter form varies across lutaml
       # releases; both are the same XSD)
       expect(xsd)
         .to match(/<(?:xs:)?element name="name" type="xs:string"(?:\/>|><\/xs:element>)/)
@@ -130,7 +130,7 @@ RSpec.describe Lutaml::Schema::Bridge do
 
     # EA/XMI multiplicity bounds are free text; they must fail loudly with
     # the class and attribute named, not become a maxItems:0 schema or an
-    # anonymous lutaml-model range error.
+    # anonymous lutaml range error.
     context "with free-text bounds from the source model" do
       def bridge_for(min, max)
         described_class.new(Lutaml::Uml::Document.new(
