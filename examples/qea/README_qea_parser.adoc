@@ -225,6 +225,6 @@ This library is part of LutaML and follows the same BSD-3 license.
 
 == Credits
 
-* Built with https://github.com/lutaml/lutaml-model[Lutaml::Model]
+* Built with https://github.com/lutaml/lutaml[Lutaml::Model]
 * Uses SQLite3 for database access
 * Part of the LutaML project ecosystem

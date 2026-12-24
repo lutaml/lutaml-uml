@@ -5,7 +5,7 @@
 ## Problem
 
 The LutaML ecosystem has four tightly-coupled gems
-(lutaml-uml, ea, xmi, lutaml-model) whose version constraints
+(lutaml-uml, ea, xmi, lutaml) whose version constraints
 drift silently. A bump in one repo can break another without a
 clear signal until runtime.
 

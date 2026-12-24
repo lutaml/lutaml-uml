@@ -1,4 +1,4 @@
-# 06 - JsonExporter: Replace Hand-Rolled `to_h` with lutaml-model
+# 06 - JsonExporter: Replace Hand-Rolled `to_h` with lutaml
 
 ## Status: ✅ EVALUATED (2026-07-14) — DEFERRED with rationale
 
@@ -15,7 +15,7 @@ NOT match the domain model shape 1:1. The hash includes computed
 fields (`package_path` derived from qualified name, stereotype
 normalization, qualified-name lookups via the index).
 
-Replacing this with `lutaml-model` mappings would require:
+Replacing this with `lutaml` mappings would require:
 1. Declaring a new Serializable for each output section with the
    specific wire shape.
 2. Mapping each output field to either a model attribute or a

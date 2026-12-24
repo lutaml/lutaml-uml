@@ -42,7 +42,7 @@ require "lutaml/uml_repository"
 |-----|-----------|---------|
 | `ea` | depends on us | Sparx EA parsing (QEA, XMI), diagram rendering, EA → UML bridge |
 | `xmi` | used only by `ea` | XMI/UML schema models (`Xmi::Sparx::Root`, `Xmi::Uml::*`) |
-| `lutaml-model` | we depend on it | Serialization framework |
+| `lutaml` | we depend on it | Serialization framework |
 | `lutaml-lml` | depends on us | LML DSL for authoring UML models |
 | `lutaml` | meta-bundle | Bundles `lutaml-uml` + `lutaml-lml` + parsers |
 
