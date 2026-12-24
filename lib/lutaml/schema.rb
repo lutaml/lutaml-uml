@@ -2,8 +2,8 @@
 
 module Lutaml
   # Schema realization: generate XSD / JSON Schema from a UML
-  # {Lutaml::Uml::Document} by synthesizing lutaml-model Serializable classes
-  # and bridging to lutaml-model's emitters. Which attribute becomes an XML
+  # {Lutaml::Uml::Document} by synthesizing lutaml Serializable classes
+  # and bridging to lutaml's emitters. Which attribute becomes an XML
   # attribute vs element, and element ordering, are decided by an
   # {Lutaml::Schema::EncodingRule} reading generic tagged values on the model
   # (so the same model can target different schema languages).

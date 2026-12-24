@@ -5,11 +5,11 @@ require_relative "encoding_rule"
 
 module Lutaml
   module Schema
-    # Bridges a UML {Lutaml::Uml::Document} to lutaml-model's schema emitters.
+    # Bridges a UML {Lutaml::Uml::Document} to lutaml's schema emitters.
     #
-    # For each UML class it synthesizes a lutaml-model +Serializable+ subclass
+    # For each UML class it synthesizes a lutaml +Serializable+ subclass
     # whose attributes and +xml do ... end+ mapping are derived from the class's
-    # attributes via an {EncodingRule}, then delegates to lutaml-model:
+    # attributes via an {EncodingRule}, then delegates to lutaml:
     # +Lutaml::Model::Schema.to_xsd+ for XSD and
     # +Lutaml::Json::Schema::JsonSchema.generate+ for JSON Schema. The
     # synthesized class is given a real +name+ (anonymous classes crash JSON
@@ -20,7 +20,7 @@ module Lutaml
     #   File.write("address.xsd", bridge.to_xsd("Address"))
     #   File.write("address.json", bridge.to_json_schema("Address"))
     class Bridge
-      # UML primitive name => lutaml-model type symbol. Unknown types (including
+      # UML primitive name => lutaml type symbol. Unknown types (including
       # references to other classes) fall back to string for now; richer type
       # realization is a follow-up.
       PRIMITIVE_TYPES = {
@@ -64,7 +64,7 @@ module Lutaml
       end
 
       # Ruby attribute name / XML node name for a UML attribute. The UML name is
-      # used VERBATIM (not sanitized): lutaml-model's XSD emitter derives an
+      # used VERBATIM (not sanitized): lutaml's XSD emitter derives an
       # element's name from the Ruby attribute key, not the mapping name, so
       # sanitizing here would corrupt element names. Names are validated as XML
       # NCNames before a class is synthesized. Public for the synthesized-class
@@ -77,15 +77,15 @@ module Lutaml
         attribute.name.to_s.strip
       end
 
-      # lutaml-model type symbol for a UML attribute's declared type.
+      # lutaml type symbol for a UML attribute's declared type.
       def primitive_for(attribute)
         PRIMITIVE_TYPES.fetch(attribute.type.to_s.strip.downcase, :string)
       end
 
       # Realize UML multiplicity: a max cardinality above 1 becomes a
-      # lutaml-model collection (JSON Schema: array with minItems/maxItems;
+      # lutaml collection (JSON Schema: array with minItems/maxItems;
       # XSD: minOccurs/maxOccurs). An unbounded "*" keeps no lower bound —
-      # lutaml-model collections take true or a finite Range. Bounds are
+      # lutaml collections take true or a finite Range. Bounds are
       # free text from the source model; {#validate_multiplicity_bounds!}
       # rejects unrecognized tokens before any class is synthesized.
       def collection_options(attribute)
@@ -177,7 +177,7 @@ module Lutaml
       # passes t_attribute columns through unmodified; XMI passes upper_value
       # raw), so tokens like "n", "-1" or inverted ranges can reach the
       # bridge. Reject them naming the class and attribute, rather than emit
-      # a maxItems: 0 schema or let lutaml-model raise an anonymous range
+      # a maxItems: 0 schema or let lutaml raise an anonymous range
       # error from inside the synthesized class.
       def validate_multiplicity_bounds!(uml, attributes)
         bad = attributes.reject { |field| valid_bounds?(field.cardinality) }

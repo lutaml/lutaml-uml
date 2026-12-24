@@ -9,7 +9,7 @@ module Lutaml
       # Configuration for Static Site Generator using external YAML.
       #
       # Follows the Dependency Inversion Principle by externalizing all
-      # configuration instead of hardcoding values. Uses lutaml-model for
+      # configuration instead of hardcoding values. Uses lutaml for
       # structured YAML parsing and validation.
       #
       # @example Load configuration
@@ -375,7 +375,7 @@ module Lutaml
               # Fall through to Ruby-hash-literal parsing.
             end
 
-            # Fall back for Ruby hash-rocket syntax emitted by lutaml-model
+            # Fall back for Ruby hash-rocket syntax emitted by lutaml
             # when storing nested YAML hashes in a :string attribute.
             return parse_ruby_hash_literal(attr_str) if attr_str.include?("=>")
 
